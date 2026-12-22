@@ -1,0 +1,5 @@
+{
+  "id": "acp-jcode",
+  "name": "Jcode for Paseo",
+  "requirements": { "paseo": ">=0.20.2" }
+}
