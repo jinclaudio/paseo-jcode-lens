@@ -19,6 +19,8 @@ Select **Jcode Lens** (`jcode-lens`) for new conversations. Leave any existing g
 
 Open a Jcode conversation and expand a **Plan** row. Select **Show raw JSON** to inspect the original payload. Background rows reveal the original notification, including any log excerpt supplied by Jcode. Consecutive progress events are grouped only within one message. Ordinary messages and code diffs stay with your current renderer.
 
+Jcode Swarm activity also stays visible in a **Swarm** pill above the composer. It reads recent member state from the conversation timeline and opens a popover with assignments, progress, messages, reports and coordination errors.
+
 The plugin ID is `acp-jcode`. If you already have the local development version installed, use only one source at a time. To turn it off, run `paseo plugin disable acp-jcode`.
 
 ## Development

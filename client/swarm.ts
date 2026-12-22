@@ -8,6 +8,8 @@ export const memberSchema = z.object({
   progress: z.string(), activity: z.string(), result: z.string(),
 })
 export type Member = z.infer<typeof memberSchema>
+export type SwarmDigest = { members: Member[]; error: string; seen: boolean }
+export const emptySwarmDigest = (): SwarmDigest => ({ members: [], error: '', seen: false })
 
 const actions = new Map(Object.entries({
   list: '成员快照', status: '状态快照', list_swarms: '团队列表', plan_status: '分工计划',
@@ -122,4 +124,64 @@ export function swarmNotice(text: string): Row[] | undefined {
     members: [worker], raw: report?.[0].trim() ?? raw, count: 1, tone: 'normal' }]
   if (report) rows.push({ title: '', status: '', meta: '', raw: raw.slice(report[0].length), count: 1, tone: 'markdown' })
   return rows
+}
+
+const fields = ['name', 'role', 'state', 'task', 'progress', 'activity', 'result'] as const
+
+function mergeMember(current: Member | undefined, update: Member, resetTask: boolean): Member {
+  const next: Member = current ? { ...current } : member(update.name)
+  if (resetTask && update.task && update.task !== next.task) {
+    next.progress = ''
+    next.activity = ''
+    next.result = ''
+  }
+  for (const field of fields) {
+    if (update[field]) next[field] = update[field]
+  }
+  if ((update.state === 'ready' || update.state === 'idle' || update.state === 'stopped') && !update.activity) next.activity = ''
+  return next
+}
+
+function mergeMembers(members: Member[], updates: Member[], resetTask = false): Member[] {
+  const next = [...members]
+  for (const update of updates) {
+    const index = next.findIndex(item => item.name === update.name)
+    const merged = mergeMember(index < 0 ? undefined : next[index], update, resetTask)
+    if (index < 0) next.push(merged)
+    else next[index] = merged
+  }
+  return next
+}
+
+export function applySwarmItem(state: SwarmDigest, item: unknown): SwarmDigest {
+  if (!record(item) || typeof item.type !== 'string') return state
+  if (item.type === 'assistant_message' && typeof item.text === 'string') {
+    const rows = swarmNotice(item.text)
+    const update = rows?.[0].members?.[0]
+    if (!update) return state
+    const memberUpdate = { ...update }
+    if (rows?.[1]?.tone === 'markdown' && rows[1].raw) memberUpdate.result = rows[1].raw
+    return { ...state, seen: true, members: mergeMembers(state.members, [memberUpdate]) }
+  }
+  if (item.type !== 'tool_call') return state
+  if (item.status === 'running' || item.status === 'canceled') return state
+  if (!record(item.detail)) return state
+  const title = record(item.metadata) && typeof item.metadata.title === 'string' ? item.metadata.title : item.name
+  if (title !== 'Coordinating agents') return state
+  const card = swarm(item as unknown as ToolItem)
+  if (!card) return state
+  if (card.status === '协调失败') return { ...state, seen: true, error: card.raw }
+  // The team directory describes other swarms too. Keep it in the timeline card,
+  // not as members of this conversation's swarm.
+  if (card.title === actions.get('list_swarms')) return { ...state, seen: true }
+  return {
+    ...state, seen: true, error: '',
+    members: mergeMembers(state.members, card.members ?? [], card.title === actions.get('spawn')),
+  }
+}
+
+export function digestSwarm(items: readonly unknown[]): SwarmDigest {
+  let state = emptySwarmDigest()
+  for (const item of items) state = applySwarmItem(state, item)
+  return state
 }

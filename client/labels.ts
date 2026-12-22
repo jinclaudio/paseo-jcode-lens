@@ -2,8 +2,12 @@ import { defineTranslations, useTranslation } from '@getpaseo/plugin/client'
 
 const labels = defineTranslations({ resources: {
   en: { leader: 'Coordinator', recent: 'Latest output:', members: 'members', showOutput: 'Show original output', hideOutput: 'Hide original output',
+    swarm: 'Swarm', swarmFailed: 'Swarm error', swarmEmpty: 'No Swarm details yet.',
+    swarmHint: 'Last known Jcode Swarm state for this conversation. Expand the turn details in the timeline to read the original events.',
     show: 'Show raw JSON', hide: 'Hide raw JSON', expand: 'Expand', collapse: 'Collapse', list: 'checklist', log: 'original message' },
   zh: { leader: '协调者', recent: '最近输出：', members: '成员列表', showOutput: '查看原始输出', hideOutput: '收起原始输出',
+    swarm: 'Swarm', swarmFailed: 'Swarm 失败', swarmEmpty: '暂无 Swarm 记录。',
+    swarmHint: '此对话最近已知的 Jcode Swarm 状态。原始事件可在时间线展开回合查看。',
     show: '查看原始 JSON', hide: '收起原始 JSON', expand: '展开', collapse: '收起', list: '任务清单', log: '原始记录' },
 } })
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { swarm, memberSchema, swarmNotice } from '../client/swarm.ts'
+import { swarm, memberSchema, swarmNotice, digestSwarm, applySwarmItem, emptySwarmDigest } from '../client/swarm.ts'
 
 function event(action, output, input = {}) {
   return { type: 'tool_call', name: 'Coordinating agents', status: 'completed', error: null,
@@ -67,6 +67,7 @@ test('live swarms keep each coordinator and team size separate', () => {
   const card = swarm(event('list_swarms', 'Live swarms:\n\n- (unlabeled) [yours]\n  coordinator: bird [session_bird_1_abc]\n  members: 3\n- (unlabeled)\n  coordinator: dog [session_dog_2_def]\n  members: 1'))
   assert.equal(card.meta, '2 组')
   assert.deepEqual(card.members.map(m => [m.name,m.progress]), [['bird','3 人'],['dog','1 人']])
+  assert.deepEqual(digestSwarm([event('list_swarms', 'Live swarms:\n- (unlabeled)\n  coordinator: bird [session_bird_1_abc]\n  members: 3')]), { members: [], error: '', seen: true })
 })
 
 test('legacy ACP snapshots work, mixed batches, canceled, empty and unrelated calls pass through', () => {
@@ -97,4 +98,54 @@ test('incoming member messages and completion reports keep the answer visible', 
   assert.equal(answer.tone, 'markdown')
   assert.equal(answer.raw, '**Changes required**\n\nDetails.')
   for (const text of ['Example:\n'+dm, dm+'\nMore prose', dm+report, dm.replace('DM from calf','DM from dog'), '```\n'+report+'```']) assert.equal(swarmNotice(text), undefined)
+})
+
+test('digest tracks members over time even when later snapshots omit a finished worker', () => {
+  const status = event('status', 'Status snapshot for calf (session_calf_123_abcd)\n\n  Lifecycle: running \u2014 secret prompt\n  Role: agent\n  Progress: 1/2 todos\n  Activity: thinking')
+  const report = { type: 'assistant_message', text: '\n[Jcode: Swarm] Agent calf finished their work and is ready for more.\n\nLane plan:\nPhase 1 \u00b7 Review: 2/2 completed\n\nFinal response:\n**Changes required**\n\nDetails.\n' }
+  const digest = digestSwarm([
+    event('list', list),
+    event('spawn', 'Spawned new agent: session_calf_123_abcd\nLane lane:1:Review', { label: 'Review', tasks: ['Check layout'] }),
+    status,
+    report,
+    event('list', 'Agents in this codebase:\n\n  wyvern [coordinator] (you)\n    Status: running \u2014 Current work\n    Progress: 7/7 todos'),
+  ])
+  assert.equal(digest.seen, true)
+  assert.deepEqual(digest.members.map(m => m.name), ['wyvern', 'calf'])
+  assert.equal(digest.members[0].progress, '7/7')
+  assert.equal(digest.members[1].state, 'ready')
+  assert.equal(digest.members[1].task, 'Review')
+  assert.equal(digest.members[1].progress, '2/2')
+  assert.equal(digest.members[1].activity, '')
+  assert.match(digest.members[1].result, /Changes required/)
+  assert.doesNotMatch(JSON.stringify(digest), /secret prompt/)
+})
+
+test('running, canceled and unrelated timeline items do not alter the digest', () => {
+  const empty = emptySwarmDigest()
+  assert.equal(applySwarmItem(empty, event('list', list)).seen, true)
+  assert.equal(applySwarmItem(empty, { type: 'tool_call', name: 'batch', status: 'completed', detail: { type: 'unknown', input: {}, output: list } }), empty)
+  assert.equal(applySwarmItem(empty, { ...event('list', list), status: 'running' }), empty)
+  assert.equal(applySwarmItem(empty, { ...event('list', list), status: 'canceled' }), empty)
+  assert.equal(applySwarmItem(empty, { type: 'tool_call', name: 'batch', status: 'completed', detail: { type: 'unknown', input: {}, output: list } }), empty)
+  assert.equal(applySwarmItem(empty, { type: 'assistant_message', text: 'normal prose' }), empty)
+})
+
+test('coordination failures remain visible until a later successful snapshot', () => {
+  const failed = event('spawn', 'Error: unavailable')
+  failed.status = 'failed'
+  failed.error = failed.detail.output.error = 'Error: unavailable'
+  const state = digestSwarm([event('list', list), failed])
+  assert.equal(state.error, 'Error: unavailable')
+  assert.equal(state.members.length, 2)
+  const recovered = applySwarmItem(state, event('list', list))
+  assert.equal(recovered.error, '')
+  assert.equal(recovered.members.length, 2)
+})
+
+test('messages update a known worker without inventing lifecycle states', () => {
+  const state = digestSwarm([event('spawn', 'Spawned new agent: session_calf_123_abcd', { label: 'Review' }),
+    { type: 'assistant_message', text: '[Jcode: Message from calf] DM from calf: Found an issue.' }])
+  assert.equal(state.members[0].result, 'Found an issue.')
+  assert.equal(state.members[0].state, 'started')
 })

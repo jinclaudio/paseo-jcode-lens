@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { useLabels } from './client/labels'
 import { messages, tool, type Row } from './client/events'
 import { memberSchema, swarm, swarmNotice } from './client/swarm'
+import { SwarmComposerPill } from './client/swarm-pill'
+import { SwarmMembers, stateInfo } from './client/swarm-view'
 
 const schema = z.object({
   members: z.array(memberSchema).optional(),
@@ -21,40 +23,14 @@ function render(data: Row) {
 function Details({ item: { data: { tasks, members, raw } }, theme: { colors }, layout }: PluginTimelineItemProps<Row>) {
   const [showRaw, setShowRaw] = useState(false)
   const { chinese, label, t } = useLabels()
-  const states = new Map([
-    ['started', ['◉ 已启动', colors.accent]],
-    ['running', ['◉ 进行中', colors.accent]],
-    ['ready', ['○ 就绪', colors.foregroundMuted]],
-    ['idle', ['○ 空闲', colors.foregroundMuted]],
-    ['stopped', ['– 已停止', colors.foregroundMuted]],
-    ['completed', ['✓ 已完成', colors.statusSuccess]],
-    ['in_progress', ['◉ 进行中', colors.accent]],
-    ['pending', ['○ 待开始', colors.foregroundMuted]],
-    ['blocked', ['! 受阻', colors.statusWarning]],
-    ['failed', ['× 失败', colors.statusDanger]],
-    ['cancelled', ['– 已取消', colors.foregroundMuted]],
-  ])
   const structured = !!tasks || !!members?.length
   return <View>
-    {members?.map(({ name, role, state, task, progress, activity, result }, index) => {
-      const [text, color] = states.get(state) ?? [state, colors.foregroundMuted]
-      return <View key={index} style={{ gap: 3, paddingHorizontal: 8, paddingVertical: 7 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <Text selectable style={{ color: colors.foreground, fontWeight: '600', fontSize: 14, flexShrink: 1 }}>{name}</Text>
-          {!!role && <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{role === 'coordinator' ? t('leader') : role === 'agent' ? label('子代理') : role}</Text>}
-          {!!state && <Text style={{ color, fontSize: 13 }}>{states.has(state) ? text.slice(0, 2) + label(text.slice(2)) : state}</Text>}
-          {!!progress && <Text style={{ marginLeft: 'auto', color: colors.foregroundMuted, fontSize: 13 }}>{label(progress)}</Text>}
-        </View>
-        {!!task && <Text selectable style={{ color: colors.foreground, fontSize: 14, lineHeight: 20 }}>{task}</Text>}
-        {!!activity && <Text selectable style={{ color: colors.foregroundMuted, fontSize: 13 }}>{activity}</Text>}
-        {!!result && <Text selectable style={{ color: colors.foreground, fontSize: 13, lineHeight: 19 }}>{t('recent')} {result}</Text>}
-      </View>
-    })}
+    {members?.length ? <SwarmMembers members={members} colors={colors} /> : null}
     {tasks?.map(({ name, status, agent }, index) => {
-      const [state, color] = states.get(status) ?? [status, colors.foregroundMuted]
+      const info = stateInfo(status, colors)
       const current = status === 'in_progress'
       return <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 8, paddingVertical: 6 }}>
-        <Text style={{ color, fontSize: 13, lineHeight: 20, minWidth: chinese ? 62 : 98 }}>{state.slice(0, 2)}{label(state.slice(2))}</Text>
+        <Text style={{ color: info.color, fontSize: 13, lineHeight: 20, minWidth: chinese ? 62 : 98 }}>{info.known ? info.text.slice(0, 2) + label(info.text.slice(2)) : info.text}</Text>
         <Text selectable style={{ flex: 1, lineHeight: 20, fontSize: 14, fontWeight: current ? '600' : '400', color: colors.foreground }}>
           {name}{!!agent && <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>  {agent}</Text>}
         </Text>
@@ -100,6 +76,7 @@ function Activity(props: PluginTimelineItemProps<Row>) {
 
 export default function contribute(client: PluginClientContext) {
   const renderer = client.addTimelineRenderer({ kind, version: 1, schema, Component: Activity })
+  const pill = client.addComposerPillItem({ id: 'swarm', title: 'Swarm', Component: SwarmComposerPill })
   const assistant = client.addTimelineTransformer({ id: 'events', query: { itemType: 'assistant_message' }, transform({ item }) {
     const rows = swarmNotice(item.text) ?? messages(item.text)
     if (rows) return { items: rows.map(render) }
@@ -116,5 +93,5 @@ export default function contribute(client: PluginClientContext) {
     const data = tool(title, raw, item.status === 'failed')
     if (data) return { items: [render(data)] }
   } })
-  return () => { tools(); assistant(); renderer() }
+  return () => { pill(); tools(); assistant(); renderer() }
 }
