@@ -1,4 +1,5 @@
 export type Row = {
+  members?: import('./swarm').Member[]
   tasks?: { name: string, status: string, agent: string }[]
   title: string
   status: string
