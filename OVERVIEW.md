@@ -2,6 +2,8 @@ Jcode Lens turns Jcode plans into checklists in the Paseo conversation. Expand a
 
 **Swarm** cards show assignments, member states, progress, recent output and reports when supplied. Members are expanded by default. Select **Show original output** for details. Each card is a snapshot, not a poll or a separate agent session. Ask Jcode to list Swarm members in a standalone call for a new snapshot. Mixed batches retain Paseo's default rendering.
 
+Paseo's default **Collapse turns** setting folds tool cards into a summary row once a turn finishes. Expand that row to see them, or choose **Collapse tool calls** or **Full** under Chat display to keep the cards visible in finished turns. The plugin SDK cannot override turn folding.
+
 Background task rows show progress, duration and failure details when available. Select a row to read the original notification. Consecutive progress updates for the same task are grouped within a single message.
 
 Requires Paseo 0.20.2 or newer and an installed, authenticated Jcode CLI on the daemon host. Select Jcode Lens for new conversations. Existing custom ACP sessions continue through their original provider. Labels follow Paseo’s language, with English and Chinese supported.
