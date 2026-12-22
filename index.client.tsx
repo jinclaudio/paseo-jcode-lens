@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { messages, tool, type Row } from './client/events'
 
 const schema = z.object({
+  tasks: z.array(z.object({ name: z.string(), status: z.string(), agent: z.string() })).optional(),
   title: z.string(), status: z.string(), meta: z.string(), raw: z.string(), count: z.number(),
   tone: z.enum(['normal', 'success', 'danger', 'warning', 'muted', 'markdown']),
 })
@@ -14,7 +15,37 @@ function render(data: Row) {
   return { type: 'plugin' as const, kind, version: 1, data }
 }
 
-function Activity({ item, theme: { colors }, layout }: PluginTimelineItemProps<Row>) {
+function Details({ item: { data: { tasks, raw } }, theme: { colors }, layout }: PluginTimelineItemProps<Row>) {
+  const [showRaw, setShowRaw] = useState(false)
+  const states = new Map([
+    ['completed', ['✓ 已完成', colors.statusSuccess]],
+    ['in_progress', ['◉ 进行中', colors.accent]],
+    ['pending', ['○ 待开始', colors.foregroundMuted]],
+    ['blocked', ['! 受阻', colors.statusWarning]],
+    ['failed', ['× 失败', colors.statusDanger]],
+    ['cancelled', ['– 已取消', colors.foregroundMuted]],
+  ])
+  return <View>
+    {tasks?.map(({ name, status, agent }, index) => {
+      const [label, color] = states.get(status) ?? [status, colors.foregroundMuted]
+      const current = status === 'in_progress'
+      return <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 8, paddingVertical: 6 }}>
+        <Text style={{ color, fontSize: 13, lineHeight: 20, minWidth: 62 }}>{label}</Text>
+        <Text selectable style={{ flex: 1, lineHeight: 20, fontSize: 14, fontWeight: current ? '600' : '400', color: colors.foreground }}>
+          {name}{!!agent && <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>  {agent}</Text>}
+        </Text>
+      </View>
+    })}
+    {tasks && <Pressable accessibilityRole="button" aria-expanded={showRaw} accessibilityState={{ expanded: showRaw }}
+      onPress={() => setShowRaw(value => !value)} style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: layout.compact ? 44 : 32, paddingHorizontal: 8 }}>
+      <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{showRaw ? '收起原始 JSON' : '查看原始 JSON'}</Text>
+    </Pressable>}
+    {(!tasks || showRaw) && <Text selectable style={{ color: colors.foreground, fontFamily: layout.platform === 'ios' ? 'Menlo' : 'monospace', fontSize: 12, lineHeight: 18, padding: 8 }}>{raw}</Text>}
+  </View>
+}
+
+function Activity(props: PluginTimelineItemProps<Row>) {
+  const { item, theme: { colors }, layout } = props
   const [open, toggle] = useState(false)
   const { title, status, raw, meta, count, tone } = item.data
   if (tone === 'markdown') return <Markdown>{raw}</Markdown>
@@ -23,7 +54,7 @@ function Activity({ item, theme: { colors }, layout }: PluginTimelineItemProps<R
   const detail = count > 1 ? `${meta} · ${count} 次更新` : meta
   return <View style={{ borderLeftWidth: 2, borderLeftColor: color, paddingLeft: 10, marginVertical: 2 }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-      accessibilityLabel={`${status} ${title} ${detail}，${open ? '收起' : '展开'}原始记录`}
+      accessibilityLabel={`${status} ${title} ${detail}，${open ? '收起' : '展开'}${item.data.tasks ? '任务清单' : '原始记录'}`}
       onPress={() => toggle(value => !value)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 9,
         minHeight: layout.compact ? 44 : 32, backgroundColor: pressed ? colors.surface2 : colors.surface1, paddingHorizontal: 8 })}>
@@ -34,7 +65,7 @@ function Activity({ item, theme: { colors }, layout }: PluginTimelineItemProps<R
       </View>
       <Text style={{ color: colors.foregroundMuted, fontSize: 16 }}>{open ? '⌄' : '›'}</Text>
     </Pressable>
-    {open && <Text selectable style={{ color: colors.foreground, fontFamily: layout.platform === 'ios' ? 'Menlo' : 'monospace', fontSize: 12, lineHeight: 18, padding: 8 }}>{raw}</Text>}
+    {open && <Details {...props} />}
   </View>
 }
 

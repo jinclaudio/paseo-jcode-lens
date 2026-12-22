@@ -1,4 +1,5 @@
 export type Row = {
+  tasks?: { name: string, status: string, agent: string }[]
   title: string
   status: string
   meta: string
@@ -95,12 +96,15 @@ export function tool(title: string, raw: string, failed: boolean): Row | undefin
   if (title === 'Updating plan' && raw.includes('"confidence_history"')) {
     try {
       const tasks = JSON.parse(raw.split('\n\nPlan:')[0])
-      if (!Array.isArray(tasks) || !tasks.every(t => typeof t?.name === 'string' && typeof t.status === 'string')) return
+      if (!Array.isArray(tasks) || !tasks.length || !tasks.every(t => typeof t?.name === 'string' && typeof t.status === 'string')) return
       const done = tasks.filter(t => t.status === 'completed').length
       const active = tasks.find(t => t.status === 'in_progress')
       const agent = active?.assigned_to
-      return row(active?.name ?? '任务计划', '计划', raw, failed ? 'danger' : done === tasks.length ? 'success' : 'normal',
+      const plan = row(active?.name ?? '任务计划', '计划', raw, failed ? 'danger' : done === tasks.length ? 'success' : 'normal',
         `${done}/${tasks.length}` + (typeof agent === 'string' && agent !== '@self' ? ` · ${agent}` : ''))
+      plan.tasks = tasks.map(t => ({ name: t.name, status: t.status,
+        agent: typeof t.assigned_to === 'string' && t.assigned_to !== '@self' ? t.assigned_to : '' }))
+      return plan
     } catch { return }
   }
   if (title === 'Managing background tasks') {

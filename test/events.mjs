@@ -33,3 +33,16 @@ test('recognize assigned plans, subagents and background results', () => {
   assert.equal(tool('Coordinating agents','session_example',false).status,'子代理')
   assert.equal(tool('Managing background tasks','[task 123test · status: failed · exit: 2]',false).tone,'danger')
 })
+
+test('expanded plan exposes ordered task labels and retains raw data separately', () => {
+  const raw = JSON.stringify(['completed','in_progress','pending'].map((status,i) => ({
+    status, name: `Task ${i}`, assigned_to: i===1?'@review':'@self', confidence_history:['validated']
+  })))
+  const plan = tool('Updating plan',raw,false)
+  assert.equal(plan.raw,raw)
+  assert.deepEqual(plan.tasks,[
+    {name:'Task 0', status:'completed', agent:''},
+    {name:'Task 1', status:'in_progress', agent:'@review'},
+    {name:'Task 2', status:'pending', agent:''},
+  ])
+})
