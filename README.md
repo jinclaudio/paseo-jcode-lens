@@ -1,6 +1,6 @@
-# Jcode Lens for Paseo
+# Jcode Provider for Paseo
 
-A community plugin that turns [Jcode](https://github.com/1jehuang/jcode) activity into expandable rows inside the [Paseo](https://github.com/getpaseo/paseo) chat timeline.
+A community provider that runs `jcode acp` and turns [Jcode](https://github.com/1jehuang/jcode) activity into expandable rows inside the [Paseo](https://github.com/getpaseo/paseo) chat timeline.
 
 [简体中文](#简体中文) · [Data access and limitations](OVERVIEW.md)
 
@@ -8,12 +8,14 @@ A community plugin that turns [Jcode](https://github.com/1jehuang/jcode) activit
 
 ## Install from GitHub
 
-Use Paseo 0.20.2 or newer with Jcode already connected through ACP. Review the source before installing. Paseo plugins run as trusted code.
+Use Paseo 0.20.2 or newer. Install and authenticate the [Jcode CLI](https://jcode.sh/) on the daemon host. Check that `jcode` is on its PATH. Review the source before installing. Paseo plugins run as trusted code.
 
 ```sh
-paseo plugin add git:jinclaudio/paseo-jcode-lens --ref v1.0.0
+paseo plugin add git:jinclaudio/paseo-jcode-lens
 paseo plugin ls acp-jcode
 ```
+
+Select **Jcode Lens** (`jcode-lens`) for new conversations. Leave any existing generic `jcode` configuration in place for older sessions. The two providers have separate session handles and model preferences. The provider uses the [Jcode website icon](https://jcode.sh/favicon-192.png), traced to a monochrome SVG for Paseo’s size limit and theme support.
 
 Open a Jcode conversation and expand a **Plan** row. Select **Show raw JSON** to inspect the original payload. Background rows reveal the original notification, including any log excerpt supplied by Jcode. Consecutive progress events are grouped only within one message. Ordinary messages and code diffs stay with your current renderer.
 
@@ -38,4 +40,4 @@ Jcode Lens 在 Paseo 对话中将 Jcode 计划显示为清单，突出当前任�
 
 ![计划清单与后台任务示例](assets/timeline-zh.png)
 
-先在 Paseo 中通过 ACP 接入 Jcode，再按上方命令安装。界面跟随 Paseo 的语言设置。[功能、数据访问及限制](OVERVIEW.zh-CN.md)。
+先在 Paseo 守护进程所在主机安装并登录 Jcode，确保 PATH 中有 `jcode`，再安装插件。新会话选择 **Jcode Lens**，旧会话保留原 Jcode 入口。界面跟随 Paseo 的语言设置。[功能、数据访问及限制](OVERVIEW.zh-CN.md)。

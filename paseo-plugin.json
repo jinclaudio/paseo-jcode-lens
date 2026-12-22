@@ -1,13 +1,20 @@
 {
   "id": "acp-jcode",
-  "name": "Jcode Lens for Paseo",
-  "description": "Read Jcode plans as checklists and inspect background tasks from compact, expandable timeline rows.",
-  "media": ["assets/timeline.png"],
+  "name": "Jcode Provider for Paseo",
+  "description": "Connect the Jcode CLI to Paseo over ACP and view plans, background progress and logs in the timeline.",
+  "media": [
+    "assets/timeline.png"
+  ],
   "translations": {
     "zh-CN": {
-      "description": "将 Jcode 计划显示为任务清单，折叠后台日志，突出进度和失败原因。",
-      "media": ["assets/timeline-zh.png"]
+      "description": "通过 ACP 接入 Jcode，在对话中查看计划清单、后台进度和日志。",
+      "media": [
+        "assets/timeline-zh.png"
+      ]
     }
   },
-  "requirements": { "paseo": ">=0.20.2" }
+  "requirements": {
+    "paseo": ">=0.20.2"
+  },
+  "icon": "assets/jcode.png"
 }
