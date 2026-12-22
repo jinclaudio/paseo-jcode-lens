@@ -1,12 +1,14 @@
 {
-  "name": "jcode-paseo",
+  "name": "paseo-jcode-lens",
   "private": true,
   "version": "1.0.0",
   "files": [
     "paseo-plugin.json",
     "OVERVIEW.md",
     "index.client.tsx",
-    "client/"
+    "client/",
+    "OVERVIEW.zh-CN.md",
+    "assets/"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",

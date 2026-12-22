@@ -3,6 +3,7 @@ import { Markdown } from '@getpaseo/plugin/client/ui'
 import { useState } from 'react'
 import { View, Pressable, Text } from 'react-native'
 import { z } from 'zod'
+import { useLabels } from './client/labels'
 import { messages, tool, type Row } from './client/events'
 
 const schema = z.object({
@@ -17,6 +18,7 @@ function render(data: Row) {
 
 function Details({ item: { data: { tasks, raw } }, theme: { colors }, layout }: PluginTimelineItemProps<Row>) {
   const [showRaw, setShowRaw] = useState(false)
+  const { chinese, label, t } = useLabels()
   const states = new Map([
     ['completed', ['✓ 已完成', colors.statusSuccess]],
     ['in_progress', ['◉ 进行中', colors.accent]],
@@ -27,10 +29,10 @@ function Details({ item: { data: { tasks, raw } }, theme: { colors }, layout }: 
   ])
   return <View>
     {tasks?.map(({ name, status, agent }, index) => {
-      const [label, color] = states.get(status) ?? [status, colors.foregroundMuted]
+      const [state, color] = states.get(status) ?? [status, colors.foregroundMuted]
       const current = status === 'in_progress'
       return <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 8, paddingVertical: 6 }}>
-        <Text style={{ color, fontSize: 13, lineHeight: 20, minWidth: 62 }}>{label}</Text>
+        <Text style={{ color, fontSize: 13, lineHeight: 20, minWidth: chinese ? 62 : 98 }}>{state.slice(0, 2)}{label(state.slice(2))}</Text>
         <Text selectable style={{ flex: 1, lineHeight: 20, fontSize: 14, fontWeight: current ? '600' : '400', color: colors.foreground }}>
           {name}{!!agent && <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>  {agent}</Text>}
         </Text>
@@ -38,7 +40,7 @@ function Details({ item: { data: { tasks, raw } }, theme: { colors }, layout }: 
     })}
     {tasks && <Pressable accessibilityRole="button" aria-expanded={showRaw} accessibilityState={{ expanded: showRaw }}
       onPress={() => setShowRaw(value => !value)} style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: layout.compact ? 44 : 32, paddingHorizontal: 8 }}>
-      <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{showRaw ? '收起原始 JSON' : '查看原始 JSON'}</Text>
+      <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>{showRaw ? t('hide') : t('show')}</Text>
     </Pressable>}
     {(!tasks || showRaw) && <Text selectable style={{ color: colors.foreground, fontFamily: layout.platform === 'ios' ? 'Menlo' : 'monospace', fontSize: 12, lineHeight: 18, padding: 8 }}>{raw}</Text>}
   </View>
@@ -47,14 +49,19 @@ function Details({ item: { data: { tasks, raw } }, theme: { colors }, layout }: 
 function Activity(props: PluginTimelineItemProps<Row>) {
   const { item, theme: { colors }, layout } = props
   const [open, toggle] = useState(false)
-  const { title, status, raw, meta, count, tone } = item.data
+  const { chinese, label, t } = useLabels()
+  const { raw, count, tone } = item.data
+  const title = !chinese && item.data.tasks && !item.data.tasks.some(task => task.status === 'in_progress')
+    ? 'Task list' : item.data.title === '自动继续' && item.data.status.endsWith('项待完成') ? label(item.data.title) : item.data.title
+  const status = label(item.data.status)
+  const meta = chinese ? item.data.meta : item.data.meta.replace(' · 退出码 ', ' · exit ')
   if (tone === 'markdown') return <Markdown>{raw}</Markdown>
   const color = { normal: colors.accent, muted: colors.foregroundMuted, danger: colors.statusDanger,
     success: colors.statusSuccess, warning: colors.statusWarning }[tone]
-  const detail = count > 1 ? `${meta} · ${count} 次更新` : meta
+  const detail = count > 1 ? `${meta} · ${count}${chinese ? ' 次更新' : ' updates'}` : meta
   return <View style={{ borderLeftWidth: 2, borderLeftColor: color, paddingLeft: 10, marginVertical: 2 }}>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-      accessibilityLabel={`${status} ${title} ${detail}，${open ? '收起' : '展开'}${item.data.tasks ? '任务清单' : '原始记录'}`}
+      accessibilityLabel={`${status} ${title} ${detail}, ${open ? t('collapse') : t('expand')} ${item.data.tasks ? t('list') : t('log')}`}
       onPress={() => toggle(value => !value)}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 9,
         minHeight: layout.compact ? 44 : 32, backgroundColor: pressed ? colors.surface2 : colors.surface1, paddingHorizontal: 8 })}>

@@ -1,5 +1,13 @@
 {
   "id": "acp-jcode",
-  "name": "Jcode for Paseo",
+  "name": "Jcode Lens for Paseo",
+  "description": "Read Jcode plans as checklists and inspect background tasks from compact, expandable timeline rows.",
+  "media": ["assets/timeline.png"],
+  "translations": {
+    "zh-CN": {
+      "description": "将 Jcode 计划显示为任务清单，折叠后台日志，突出进度和失败原因。",
+      "media": ["assets/timeline-zh.png"]
+    }
+  },
   "requirements": { "paseo": ">=0.20.2" }
 }
