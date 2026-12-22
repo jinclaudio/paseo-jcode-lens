@@ -64,6 +64,9 @@ function notification(text: string) {
 
 export function messages(text: string): Row[] | undefined {
   if (!text.includes('[Jcode: ')) return
+  // Paseo keeps the last assistant reply outside a collapsed turn. Even a
+  // plugin card for this standalone housekeeping notice would displace it.
+  if (text.trim() === '[Jcode: Runtime] Auto-poke skipped: the turn was interrupted.') return []
   let rest = text
   const rows: Row[] = []
   let lastId = ''

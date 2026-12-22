@@ -2,6 +2,16 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { messages, tool } from '../client/events.ts'
 
+test('only the standalone interruption notice yields zero timeline rows', () => {
+  const notice = '[Jcode: Runtime] Auto-poke skipped: the turn was interrupted.'
+  assert.deepEqual(messages(`\n${notice}\n`), [])
+  const reply = '已输出的正文'.repeat(2000)
+  for (const text of [reply, `${reply}\n${notice}`, `${notice}\n${reply}`,
+    `\`\`\`text\n${notice}\n\`\`\``, '[Jcode: Runtime] Auto-poke skipped: unexpected error.']) {
+    assert.equal(messages(text), undefined)
+  }
+})
+
 const progress = '[Jcode: Background task] **Background task progress** `123test` · `Build` (`bash`)\n\n[------] 0% · log\n'
 const done = '[Jcode: Background task] `123test` · `Build` (`bash`) · ✓ completed · 86.5s · exit 0\n\n```text\noutput\n```\n\n_Full output:_ `bg action="output" task_id="123test"`\n'
 
